@@ -144,10 +144,13 @@ public class MovimentacaoEstoqueService {
 
         MovimentacaoEstoque vendaPersistida = venda;
         List<ItensNaMovimentacao> itensVenda = request.itens().stream().map(itemRequest -> {
+            ItensNaMovimentacao itemCotado = itensCotados.get(itemRequest.itemId());
+
             ItensNaMovimentacao itemVenda = new ItensNaMovimentacao();
             itemVenda.setMovimentacaoEstoque(vendaPersistida);
-            itemVenda.setItem(itensCotados.get(itemRequest.itemId()).getItem());
+            itemVenda.setItem(itemCotado.getItem());
             itemVenda.setQtd(itemRequest.qtd());
+            // Na venda o preço unitário pode ser alterado em relação ao cotado
             itemVenda.setPrecoUnitario(itemRequest.precoUnitario());
             return itemVenda;
         }).toList();
@@ -373,8 +376,14 @@ public class MovimentacaoEstoqueService {
         return itensCotados;
     }
 
+    // Na venda é permitido reduzir a quantidade das peças cotadas, alterar o preço unitário
+    // ou removê-las. Peça fora da cotação, quantidade maior que a cotada e venda sem itens são recusadas.
     private void validarItensVendidos(List<ItemFechamentoCotacaoRequestDto> itensVendidos,
                                       Map<Integer, ItensNaMovimentacao> itensCotados) {
+        if (itensVendidos == null || itensVendidos.isEmpty()) {
+            throw new EntidadeConflitanteException("A venda precisa ter pelo menos um item");
+        }
+
         Map<Integer, ItemFechamentoCotacaoRequestDto> itensUnicos = new HashMap<>();
         for (ItemFechamentoCotacaoRequestDto itemVendido : itensVendidos) {
             if (itensUnicos.put(itemVendido.itemId(), itemVendido) != null) {
@@ -384,8 +393,15 @@ public class MovimentacaoEstoqueService {
             if (itemCotado == null) {
                 throw new EntidadeConflitanteException("A venda contém item não presente na cotação");
             }
+            if (itemVendido.qtd() == null || itemVendido.qtd() <= 0) {
+                throw new EntidadeConflitanteException("A quantidade vendida deve ser maior que zero");
+            }
             if (itemVendido.qtd() > itemCotado.getQtd()) {
                 throw new EntidadeConflitanteException("A quantidade vendida não pode superar a quantidade cotada");
+            }
+            if (itemVendido.precoUnitario() == null
+                    || itemVendido.precoUnitario().compareTo(BigDecimal.ZERO) < 0) {
+                throw new EntidadeConflitanteException("O preço unitário da venda deve ser maior ou igual a zero");
             }
         }
     }

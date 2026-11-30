@@ -151,35 +151,15 @@ public class PeriodoService {
 
         List<MovimentacaoEstoque> movimentacoesAtuais = movimentacaoEstoqueRepository
                 .findAllByPeriodoId(periodoAtual.getId());
-        String observacaoAjuste = "Saldo inicial transferido do período " + periodoAnterior.getId();
 
-        List<MovimentacaoEstoque> ajustesAutomaticos = movimentacoesAtuais.stream()
-                .filter(movimentacao -> ehAjusteAutomatico(movimentacao, observacaoAjuste))
-                .toList();
-        if (ajustesAutomaticos.size() != 1) {
-            throw new EntidadeConflitanteException("O período atual não possui um único ajuste automático de abertura");
-        }
+        // Excluir primeiro as movimentações derivadas de outra movimentação.
+        movimentacoesAtuais.stream()
+                .filter(movimentacao -> movimentacao.getMovimentacaoOriginal() != null)
+                .forEach(this::excluirMovimentacao);
+        movimentacoesAtuais.stream()
+                .filter(movimentacao -> movimentacao.getMovimentacaoOriginal() == null)
+                .forEach(this::excluirMovimentacao);
 
-        boolean possuiMovimentacaoPosterior = movimentacoesAtuais.stream()
-                .anyMatch(movimentacao -> !ehAjusteAutomatico(movimentacao, observacaoAjuste)
-                        && !ehPendente(movimentacao));
-        if (possuiMovimentacaoPosterior) {
-            throw new EntidadeConflitanteException(
-                    "O período atual possui movimentações e não pode ser removido");
-        }
-
-        // As pendentes (que vieram do período anterior) voltam para ele
-        List<MovimentacaoEstoque> pendentes = movimentacoesAtuais.stream()
-                .filter(this::ehPendente)
-                .toList();
-        for (MovimentacaoEstoque pendente : pendentes) {
-            pendente.setPeriodo(periodoAnterior);
-        }
-        movimentacaoEstoqueRepository.saveAll(pendentes);
-
-        MovimentacaoEstoque ajusteAutomatico = ajustesAutomaticos.get(0);
-        itensNaMovimentacaoRepository.deleteAllByMovimentacaoEstoqueId(ajusteAutomatico.getId());
-        movimentacaoEstoqueRepository.delete(ajusteAutomatico);
         periodoRepository.delete(periodoAtual);
 
         periodoAnterior.setFechado(false);
@@ -188,15 +168,9 @@ public class PeriodoService {
         return periodoRepository.save(periodoAnterior);
     }
 
-    private boolean ehAjusteAutomatico(MovimentacaoEstoque movimentacao, String observacaoEsperada) {
-        return movimentacao.getTipo() != null
-                && "AJUSTE".equals(movimentacao.getTipo().getNome())
-                && observacaoEsperada.equals(movimentacao.getObservacoes());
-    }
-
-    private boolean ehPendente(MovimentacaoEstoque movimentacao) {
-        return movimentacao.getStatus() != null
-                && "PENDENTE".equals(movimentacao.getStatus().getNome());
+    private void excluirMovimentacao(MovimentacaoEstoque movimentacao) {
+        itensNaMovimentacaoRepository.deleteAllByMovimentacaoEstoqueId(movimentacao.getId());
+        movimentacaoEstoqueRepository.delete(movimentacao);
     }
 
     private Periodo buscarPeriodoAberto() {

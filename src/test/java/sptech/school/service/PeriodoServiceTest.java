@@ -111,8 +111,8 @@ class PeriodoServiceTest {
                 if (periodo.getId() == null) periodo.setId(3);
                 return periodo;
             });
-            when(movimentacaoEstoqueRepository.findAllByPeriodoIdAndTipoNomeAndStatusNome(
-                    2, "COTACAO", "PENDENTE")).thenReturn(List.of(cotacaoPendente));
+            when(movimentacaoEstoqueRepository.findAllByPeriodoIdAndStatusNome(
+                    2, "PENDENTE")).thenReturn(List.of(cotacaoPendente));
             when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
             when(tipoRepository.findByNome("AJUSTE")).thenReturn(Optional.of(ajuste));
             when(statusRepository.findByNome("CONCLUIDO")).thenReturn(Optional.of(concluido));
@@ -166,8 +166,8 @@ class PeriodoServiceTest {
     class RollbackPeriodoTest {
 
         @Test
-        @DisplayName("Deve remover período atual, ajuste automático e reabrir período anterior")
-        void rollbackPeriodoComSucesso() {
+        @DisplayName("Deve excluir todas as movimentações e reabrir período anterior")
+        void rollbackPeriodoExcluiMovimentacoes() {
             Periodo periodoAnterior = periodo(2, true);
             periodoAnterior.setQtdPecas(12);
             periodoAnterior.setDataFechamento(LocalDateTime.now());
@@ -178,10 +178,13 @@ class PeriodoServiceTest {
                     "Saldo inicial transferido do período 2");
             MovimentacaoEstoque cotacao = movimentacao(
                     20, periodoAtual, "COTACAO", "PENDENTE", null);
+            MovimentacaoEstoque pedidoCancelado = movimentacao(
+                    21, periodoAtual, "SAIDA", "CANCELADO", null);
 
             when(periodoRepository.findFirstByFechadoFalseOrderByIdDesc()).thenReturn(Optional.of(periodoAtual));
             when(periodoRepository.findFirstByFechadoTrueOrderByIdDesc()).thenReturn(Optional.of(periodoAnterior));
-            when(movimentacaoEstoqueRepository.findAllByPeriodoId(3)).thenReturn(List.of(ajuste, cotacao));
+            when(movimentacaoEstoqueRepository.findAllByPeriodoId(3))
+                    .thenReturn(List.of(ajuste, cotacao, pedidoCancelado));
             when(periodoRepository.save(periodoAnterior)).thenReturn(periodoAnterior);
 
             Periodo restaurado = periodoService.rollbackPeriodo();
@@ -190,16 +193,18 @@ class PeriodoServiceTest {
             assertFalse(restaurado.getFechado());
             assertNull(restaurado.getDataFechamento());
             assertNull(restaurado.getQtdPecas());
-            assertSame(periodoAnterior, cotacao.getPeriodo());
-            verify(movimentacaoEstoqueRepository).saveAll(List.of(cotacao));
+            verify(itensNaMovimentacaoRepository).deleteAllByMovimentacaoEstoqueId(20);
+            verify(movimentacaoEstoqueRepository).delete(cotacao);
             verify(itensNaMovimentacaoRepository).deleteAllByMovimentacaoEstoqueId(10);
+            verify(itensNaMovimentacaoRepository).deleteAllByMovimentacaoEstoqueId(21);
+            verify(movimentacaoEstoqueRepository).delete(pedidoCancelado);
             verify(movimentacaoEstoqueRepository).delete(ajuste);
             verify(periodoRepository).delete(periodoAtual);
         }
 
         @Test
-        @DisplayName("Não deve remover período atual quando houver venda")
-        void naoDeveRemoverPeriodoComVenda() {
+        @DisplayName("Deve remover período atual mesmo quando houver venda")
+        void rollbackPeriodoExcluiVenda() {
             Periodo periodoAnterior = periodo(2, true);
             Periodo periodoAtual = periodo(3, false);
             MovimentacaoEstoque ajuste = movimentacao(
@@ -211,12 +216,16 @@ class PeriodoServiceTest {
             when(periodoRepository.findFirstByFechadoFalseOrderByIdDesc()).thenReturn(Optional.of(periodoAtual));
             when(periodoRepository.findFirstByFechadoTrueOrderByIdDesc()).thenReturn(Optional.of(periodoAnterior));
             when(movimentacaoEstoqueRepository.findAllByPeriodoId(3)).thenReturn(List.of(ajuste, venda));
+            when(periodoRepository.save(periodoAnterior)).thenReturn(periodoAnterior);
 
-            assertThrows(EntidadeConflitanteException.class, () -> periodoService.rollbackPeriodo());
+            Periodo restaurado = periodoService.rollbackPeriodo();
 
-            verify(movimentacaoEstoqueRepository, never()).delete(any());
-            verify(periodoRepository, never()).delete(any());
-            verifyNoInteractions(itensNaMovimentacaoRepository);
+            assertSame(periodoAnterior, restaurado);
+            verify(itensNaMovimentacaoRepository).deleteAllByMovimentacaoEstoqueId(10);
+            verify(itensNaMovimentacaoRepository).deleteAllByMovimentacaoEstoqueId(30);
+            verify(movimentacaoEstoqueRepository).delete(ajuste);
+            verify(movimentacaoEstoqueRepository).delete(venda);
+            verify(periodoRepository).delete(periodoAtual);
         }
 
         private Periodo periodo(Integer id, boolean fechado) {

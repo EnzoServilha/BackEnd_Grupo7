@@ -44,6 +44,8 @@ public class ItemNaMovimentacaoService {
         return ItensNaMovimentacaoMapper.toResponseDtoList(itemMovimentacaoRepository.findAllByMovimentacaoEstoqueId(id));
     }
 
+    // Criar continua permitido para cotações: o cadastro da cotação cria a movimentação
+    // e depois posta os itens um a um.
     @Transactional
     public ItensNaMovimentacaoResponseDto criar(ItensNaMovimentacaoRequestDto requestDto){
         MovimentacaoEstoque movimentacaoEstoque = movimentacaoEstoqueRepository.findById(requestDto.movimentacaoEstoqueId()).orElseThrow(() -> new EntidadeNaoEncontradaException("Movimentação de estoque não encontrada", requestDto.movimentacaoEstoqueId()));
@@ -71,6 +73,7 @@ public class ItemNaMovimentacaoService {
         ItensNaMovimentacao itens = itemMovimentacaoRepository.findById(id)
                 .orElseThrow(() -> new ItemNaMovimentacaoNaoEncontrado("Item na movimentação não encontrado"));
         validarPendente(itens.getMovimentacaoEstoque());
+        validarNaoCotacao(itens.getMovimentacaoEstoque());
         itens.setQtd(requestDto.qtd());
         itens.setPrecoUnitario(requestDto.precoUnitario());
 
@@ -82,6 +85,7 @@ public class ItemNaMovimentacaoService {
         ItensNaMovimentacao item = itemMovimentacaoRepository.findById(id)
                 .orElseThrow(() -> new ItemNaMovimentacaoNaoEncontrado("Item na movimentação não encontrado"));
         validarPendente(item.getMovimentacaoEstoque());
+        validarNaoCotacao(item.getMovimentacaoEstoque());
         itemMovimentacaoRepository.deleteById(id);
     }
 
@@ -96,6 +100,13 @@ public class ItemNaMovimentacaoService {
     private void validarPendente(MovimentacaoEstoque movimentacao) {
         if (movimentacao.getStatus() == null || !"PENDENTE".equals(movimentacao.getStatus().getNome())) {
             throw new EntidadeConflitanteException("Itens só podem ser alterados em movimentações pendentes");
+        }
+    }
+
+    // Cotações são imutáveis: os itens dela não podem ser alterados nem removidos
+    private void validarNaoCotacao(MovimentacaoEstoque movimentacao) {
+        if (movimentacao.getTipo() != null && "COTACAO".equals(movimentacao.getTipo().getNome())) {
+            throw new EntidadeConflitanteException("Itens de uma cotação não podem ser alterados");
         }
     }
 
