@@ -1,5 +1,10 @@
 package sptech.school.dto.dashboard;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CotacoesPorcentagemDto {
     private Long totalCotacoes;
     private Long totalCotacoesConcluidasParcial;
@@ -10,8 +15,11 @@ public class CotacoesPorcentagemDto {
     private Double porcentagemConcluidasTotalmente;
     private Double porcentagemConcluidasParcial;
 
-    public CotacoesPorcentagemDto(Long totalCotacoes, Long totalCotacoesConcluidasParcial,
-                                  Long totalCotacoesConcluidasTotalmente, Long totalCotacoesViraramPedidos) {
+    @JsonCreator
+    public CotacoesPorcentagemDto(@JsonProperty("totalCotacoes") Long totalCotacoes,
+                                  @JsonProperty("totalCotacoesConcluidasParcial") Long totalCotacoesConcluidasParcial,
+                                  @JsonProperty("totalCotacoesConcluidasTotalmente") Long totalCotacoesConcluidasTotalmente,
+                                  @JsonProperty("totalCotacoesViraramPedidos") Long totalCotacoesViraramPedidos) {
 
         this.totalCotacoes = totalCotacoes != null ? totalCotacoes : 0L;
         this.totalCotacoesConcluidasParcial = totalCotacoesConcluidasParcial != null ? totalCotacoesConcluidasParcial : 0L;

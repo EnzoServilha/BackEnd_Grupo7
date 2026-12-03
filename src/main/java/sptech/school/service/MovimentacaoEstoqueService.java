@@ -1,6 +1,8 @@
 package sptech.school.service;
 
 import jakarta.transaction.Transactional;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import sptech.school.dto.dashboard.CotacoesPorcentagemDto;
 import sptech.school.dto.dashboard.DashboardMensalDto;
@@ -92,6 +94,7 @@ public class MovimentacaoEstoqueService {
     }
 
     @Transactional
+    @CacheEvict(value = {"dashboardMensal", "cotacoesPorPeriodo"}, allEntries = true)
     public MovimentacaoEstoqueResponseDto criar(MovimentacaoEstoqueRequestDto request, String emailUsuario){
 
         MovimentacaoEstoque movimentacao = MovimentacaoEstoqueMapper.toEntity(request);
@@ -105,6 +108,7 @@ public class MovimentacaoEstoqueService {
         return  MovimentacaoEstoqueMapper.toResponse(movimentacaoRepository.save(movimentacao));
     }
     @Transactional
+    @CacheEvict(value = {"dashboardMensal", "cotacoesPorPeriodo"}, allEntries = true)
     public MovimentacaoEstoqueResponseDto fecharCotacao(Integer cotacaoId,
                                                         FechamentoCotacaoRequestDto request,
                                                         String emailUsuario) {
@@ -170,6 +174,7 @@ public class MovimentacaoEstoqueService {
     // Conclui ou cancela várias movimentações de uma vez (tudo ou nada).
 // Cotações não são concluídas aqui: o fechamento gera a venda (fecharCotacao).
     @Transactional
+    @CacheEvict(value = {"dashboardMensal", "cotacoesPorPeriodo"}, allEntries = true)
     public List<MovimentacaoEstoqueResponseDto> alterarStatus(AlteracaoStatusRequestDto request) {
         List<MovimentacaoEstoque> movimentacoes = request.ids().stream()
                 .distinct()
@@ -261,6 +266,7 @@ public class MovimentacaoEstoqueService {
         }
     }
 
+    @CacheEvict(value = {"dashboardMensal", "cotacoesPorPeriodo"}, allEntries = true)
     public MovimentacaoEstoqueResponseDto editar(MovimentacaoEstoqueRequestDto request, Integer id, String emailUsuario){
         MovimentacaoEstoque movimentacao = movimentacaoRepository.findById(id)
                 .orElseThrow(() -> new MovimentacaoNaoEncontrada("Movimentação não encontrada para edição"));
@@ -273,6 +279,7 @@ public class MovimentacaoEstoqueService {
     }
 
     @Transactional
+    @CacheEvict(value = {"dashboardMensal", "cotacoesPorPeriodo"}, allEntries = true)
     public void cancelar(Integer id){
         MovimentacaoEstoque movimentacao = movimentacaoRepository.findById(id)
                 .orElseThrow(() -> new MovimentacaoNaoEncontrada("Movimentação não encontrada"));
@@ -280,6 +287,7 @@ public class MovimentacaoEstoqueService {
         movimentacaoRepository.save(movimentacao);
     }
 
+    @CacheEvict(value = {"dashboardMensal", "cotacoesPorPeriodo"}, allEntries = true)
     public void deletar(Integer id){
         cancelar(id);
     }
@@ -485,11 +493,13 @@ public class MovimentacaoEstoqueService {
     }
 
 
+    @Cacheable(value = "cotacoesPorPeriodo", key = "#PeriodoId")
     public CotacoesPorcentagemDto obterEstatisticasCotacoes (Integer PeriodoId){
         return (movimentacaoRepository.buscarCotacoesPorPeriodo(PeriodoId));
 
     }
 
+    @Cacheable(value = "dashboardMensal", key = "#ano != null ? #ano : T(java.time.LocalDate).now().getYear()")
     public List<DashboardMensalDto> obterEstatisticasMensais(Integer ano) {
         int anoConsulta = ano != null ? ano : LocalDate.now().getYear();
         return movimentacaoRepository.obterDadosMensaisPorAno(anoConsulta);
