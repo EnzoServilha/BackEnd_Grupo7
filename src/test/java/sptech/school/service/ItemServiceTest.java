@@ -36,6 +36,23 @@ class ItemServiceTest {
     @InjectMocks
     private ItemService itemService;
 
+    @Test
+    @DisplayName("Lista até 100 itens inativos mais recentes para reativação")
+    void listarItensInativosMaisRecentes() {
+        Item item = new Item();
+        item.setId(100);
+        item.setAtivo(false);
+        Mockito.when(itemRepository.findTop100ByAtivoFalseOrderByIdDesc())
+                .thenReturn(List.of(item));
+
+        List<Item> resultado = itemService.listarAdministrativo("false");
+
+        Assertions.assertEquals(1, resultado.size());
+        Assertions.assertEquals(Integer.valueOf(100), resultado.get(0).getId());
+        Mockito.verify(itemRepository).findTop100ByAtivoFalseOrderByIdDesc();
+        Mockito.verify(itemRepository, Mockito.never()).findAll();
+    }
+
     @Nested
     @DisplayName("Cenários do método listarTodos()")
     class ListarTodosTests {

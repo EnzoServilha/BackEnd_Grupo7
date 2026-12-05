@@ -40,7 +40,10 @@ public class ItemService {
     }
 
     public List<Item> listarAdministrativo(String ativo) {
-        return FiltroAtivacao.filtrar(itemRepository.findAll(), ativo);
+        List<Item> itens = "false".equalsIgnoreCase(ativo)
+                ? itemRepository.findTop100ByAtivoFalseOrderByIdDesc()
+                : itemRepository.findAll();
+        return FiltroAtivacao.filtrar(itens, ativo);
     }
 
     public Item buscarPorId(Integer id) {

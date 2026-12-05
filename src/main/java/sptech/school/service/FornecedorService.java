@@ -68,7 +68,10 @@ public class FornecedorService {
     }
 
     public List<FornecedorResponseDto> listarAdministrativo(String ativo) {
-        return FornecedorMapper.toResponseDtoList(FiltroAtivacao.filtrar(repository.findAll(), ativo));
+        List<Fornecedor> fornecedores = "false".equalsIgnoreCase(ativo)
+                ? repository.findTop100ByAtivoFalseOrderByIdDesc()
+                : repository.findAll();
+        return FornecedorMapper.toResponseDtoList(FiltroAtivacao.filtrar(fornecedores, ativo));
     }
 
     public FornecedorResponseDto buscarPorId(Integer id) {

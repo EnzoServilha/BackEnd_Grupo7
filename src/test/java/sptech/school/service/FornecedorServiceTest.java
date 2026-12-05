@@ -54,6 +54,21 @@ class FornecedorServiceTest {
         return f;
     }
 
+    @Test
+    @DisplayName("Lista até 100 fornecedores inativos mais recentes para reativação")
+    void listarFornecedoresInativosMaisRecentes() {
+        Fornecedor fornecedor = criarFornecedor(100, "Empresa", "Contato");
+        fornecedor.setAtivo(false);
+        when(repository.findTop100ByAtivoFalseOrderByIdDesc()).thenReturn(List.of(fornecedor));
+
+        List<FornecedorResponseDto> resultado = fornecedorService.listarAdministrativo("false");
+
+        assertEquals(1, resultado.size());
+        assertEquals(Boolean.FALSE, resultado.get(0).getAtivo());
+        verify(repository).findTop100ByAtivoFalseOrderByIdDesc();
+        verify(repository, never()).findAll();
+    }
+
     private FornecedorRequestDto criarRequest(String nomeEmpresa, String nomeContato) {
         FornecedorRequestDto dto = new FornecedorRequestDto();
         dto.setNomeEmpresa(nomeEmpresa);

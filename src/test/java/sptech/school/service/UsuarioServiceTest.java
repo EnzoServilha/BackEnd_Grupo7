@@ -106,6 +106,28 @@ class UsuarioServiceTest {
     }
 
     @Nested
+    @DisplayName("Testes da função listarAdministrativo")
+    class listarAdministrativoTests {
+
+        @Test
+        @DisplayName("Lista todos os usuários para administração")
+        void listaTodosUsuariosSemLimite() {
+            List<Usuario> usuarios = new ArrayList<>();
+            for (long id = 1; id <= 101; id++) {
+                Usuario usuario = new Usuario();
+                usuario.setId(id);
+                usuarios.add(usuario);
+            }
+            Mockito.when(usuarioRepository.findAll()).thenReturn(usuarios);
+
+            List<UsuarioResponseDto> resultado = usuarioService.listarAdministrativo("todos");
+
+            Assertions.assertEquals(101, resultado.size());
+            Mockito.verify(usuarioRepository).findAll();
+        }
+    }
+
+    @Nested
     @DisplayName("Testes da Função atualizarPermissao")
     class buscarUsuarioLogadoTests {
         @Test

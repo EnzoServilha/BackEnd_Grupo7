@@ -17,6 +17,7 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
     Optional<Item> findByCodigoInterno(String codigoInterno);
     Optional<Item> findByIdAndAtivoTrue(Integer id);
     Page<Item> findAllByAtivoTrue(Pageable pageable);
+    List<Item> findTop100ByAtivoFalseOrderByIdDesc();
 
     @Query("SELECT i FROM Item i " +
             "WHERE i.ativo = true " +
