@@ -40,7 +40,10 @@ public class ItemService {
     }
 
     public List<Item> listarAdministrativo(String ativo) {
-        return FiltroAtivacao.filtrar(itemRepository.findAll(), ativo);
+        List<Item> itens = "false".equalsIgnoreCase(ativo)
+                ? itemRepository.findTop100ByAtivoFalseOrderByIdDesc()
+                : itemRepository.findAll();
+        return FiltroAtivacao.filtrar(itens, ativo);
     }
 
     public Item buscarPorId(Integer id) {
@@ -100,6 +103,8 @@ public class ItemService {
         item.setAno(itemAtualizado.getAno());
         item.setDescricao(itemAtualizado.getDescricao());
         item.setLocalizacao(itemAtualizado.getLocalizacao());
+        item.setNcm(itemAtualizado.getNcm());
+        item.setInscricaoNacional(itemAtualizado.getInscricaoNacional());
 
         if (codigosAssociadosIds != null && !codigosAssociadosIds.isEmpty()) {
             List<CodigoAssociado> codigos = new ArrayList<>(codigoAssociadoRepository.findAllById(codigosAssociadosIds).stream()
@@ -169,16 +174,20 @@ public class ItemService {
 
     public List<ItemResponseDto> pesquisarFiltro(
             String codigoAssociado, String codigoInterno, String localizacao,
-            List<String> marcas, LocalDate dataInicial, LocalDate dataFinal,
+            String ncm, String inscricaoNacional, List<String> marcas,
+            LocalDate dataInicial, LocalDate dataFinal,
             Integer anoInicial, Integer anoFinal) {
 
         codigoAssociado = (codigoAssociado == null || codigoAssociado.isBlank()) ? null : codigoAssociado;
         codigoInterno = (codigoInterno == null || codigoInterno.isBlank()) ? null : codigoInterno;
         localizacao = (localizacao == null || localizacao.isBlank()) ? null : localizacao;
+        ncm = (ncm == null || ncm.isBlank()) ? null : ncm;
+        inscricaoNacional = (inscricaoNacional == null || inscricaoNacional.isBlank()) ? null : inscricaoNacional;
         List<String> marcasClean = (marcas == null || marcas.isEmpty()) ? null : marcas;
 
         List<Item> itens = itemRepository.pesquisarEFiltrar(
-                codigoAssociado, codigoInterno, localizacao, marcasClean, dataInicial, dataFinal
+                codigoAssociado, codigoInterno, localizacao, ncm, inscricaoNacional,
+                marcasClean, dataInicial, dataFinal
         );
 
         return ItemMapper.toResponseDtoList(itens);

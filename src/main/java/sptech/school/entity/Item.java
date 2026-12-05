@@ -34,6 +34,14 @@ public class Item extends EntidadeAtivavel {
     @Column(length = 100)
     private String localizacao;
 
+    @Size(max = 20)
+    @Column(length = 20)
+    private String ncm;
+
+    @Size(max = 20)
+    @Column(name = "inscricao_nacional", length = 20)
+    private String inscricaoNacional;
+
     @Column
     private LocalDateTime dataCadastro;
 
@@ -73,6 +81,12 @@ public class Item extends EntidadeAtivavel {
 
     public String getLocalizacao() { return localizacao; }
     public void setLocalizacao(String localizacao) { this.localizacao = localizacao; }
+
+    public String getNcm() { return ncm; }
+    public void setNcm(String ncm) { this.ncm = ncm; }
+
+    public String getInscricaoNacional() { return inscricaoNacional; }
+    public void setInscricaoNacional(String inscricaoNacional) { this.inscricaoNacional = inscricaoNacional; }
 
     public LocalDateTime getDataCadastro() { return dataCadastro; }
     public void setDataCadastro(LocalDateTime dataCadastro) { this.dataCadastro = dataCadastro; }

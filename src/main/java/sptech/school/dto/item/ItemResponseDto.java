@@ -12,6 +12,8 @@ public record ItemResponseDto(
         Integer ano,
         String descricao,
         String localizacao,
+        String ncm,
+        String inscricaoNacional,
         LocalDateTime dataCadastro,
         List<CodigoAssociadoResponseDto> codigosAssociados,
         List<ItemResumoDto> itensSimilares,

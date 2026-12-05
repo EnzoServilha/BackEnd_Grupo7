@@ -17,6 +17,8 @@ public class ItemMapper {
         item.setAno(dto.ano());
         item.setDescricao(dto.descricao());
         item.setLocalizacao(dto.localizacao());
+        item.setNcm(dto.ncm());
+        item.setInscricaoNacional(dto.inscricaoNacional());
         item.setDataCadastro(dto.dataCadastro());
         return item;
     }
@@ -39,6 +41,8 @@ public class ItemMapper {
                 item.getAno(),
                 item.getDescricao(),
                 item.getLocalizacao(),
+                item.getNcm(),
+                item.getInscricaoNacional(),
                 item.getDataCadastro(),
                 codigosDto,
                 similaresDto,

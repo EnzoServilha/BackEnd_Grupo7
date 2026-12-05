@@ -11,6 +11,7 @@ import java.util.Optional;
 
 public interface FornecedorRepository extends JpaRepository<Fornecedor, Integer> {
     List<Fornecedor> findAllByAtivoTrue();
+    List<Fornecedor> findTop100ByAtivoFalseOrderByIdDesc();
     Optional<Fornecedor> findByIdAndAtivoTrue(Integer id);
 
     @Query("SELECT f FROM Fornecedor f " +
@@ -54,5 +55,8 @@ public interface FornecedorRepository extends JpaRepository<Fornecedor, Integer>
             @Param("fabricantes") List<String> fabricantes,
             @Param("categorias") List<String> categorias
     );
+
+    Optional<Fornecedor> findByCnpj(String cnpj);
+
 }
 

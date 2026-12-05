@@ -123,6 +123,11 @@
             <scope>compile</scope>
         </dependency>
 
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- RabbitMQ - publicação das solicitações de etiqueta (o PDF é gerado pelo microserviço "etiquetas") -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

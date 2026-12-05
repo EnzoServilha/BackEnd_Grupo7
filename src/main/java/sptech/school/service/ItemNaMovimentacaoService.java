@@ -44,19 +44,21 @@ public class ItemNaMovimentacaoService {
         return ItensNaMovimentacaoMapper.toResponseDtoList(itemMovimentacaoRepository.findAllByMovimentacaoEstoqueId(id));
     }
 
+    // Criar continua permitido para cotações: o cadastro da cotação cria a movimentação
+    // e depois posta os itens um a um.
     @Transactional
     public ItensNaMovimentacaoResponseDto criar(ItensNaMovimentacaoRequestDto requestDto){
         MovimentacaoEstoque movimentacaoEstoque = movimentacaoEstoqueRepository.findById(requestDto.movimentacaoEstoqueId()).orElseThrow(() -> new EntidadeNaoEncontradaException("Movimentação de estoque não encontrada", requestDto.movimentacaoEstoqueId()));
         validarPendente(movimentacaoEstoque);
 
         Item item = itemRepository.findById(requestDto.itemId())
-            .filter(encontrado -> Boolean.TRUE.equals(encontrado.getAtivo()))
-            .orElseThrow(() -> new EntidadeNaoEncontradaException("Item ativo não encontrado", requestDto.itemId()));
+                .filter(encontrado -> Boolean.TRUE.equals(encontrado.getAtivo()))
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Item ativo não encontrado", requestDto.itemId()));
 
         if (itemMovimentacaoRepository.existsByMovimentacaoEstoqueIdAndItemId(
-            requestDto.movimentacaoEstoqueId(), requestDto.itemId())) {
+                requestDto.movimentacaoEstoqueId(), requestDto.itemId())) {
             throw new EntidadeConflitanteException(
-                "O item já está cadastrado nessa movimentação");
+                    "O item já está cadastrado nessa movimentação");
         }
 
         ItensNaMovimentacao itensNaMovimentacao = ItensNaMovimentacaoMapper.toEntity(requestDto);
@@ -70,7 +72,8 @@ public class ItemNaMovimentacaoService {
     public ItensNaMovimentacaoResponseDto editar(ItensNaMovimentacaoRequestDto requestDto, Integer id){
         ItensNaMovimentacao itens = itemMovimentacaoRepository.findById(id)
                 .orElseThrow(() -> new ItemNaMovimentacaoNaoEncontrado("Item na movimentação não encontrado"));
-        validarAlteracaoDeItem(itens.getMovimentacaoEstoque());
+        validarPendente(itens.getMovimentacaoEstoque());
+        validarNaoCotacao(itens.getMovimentacaoEstoque());
         itens.setQtd(requestDto.qtd());
         itens.setPrecoUnitario(requestDto.precoUnitario());
 
@@ -81,7 +84,8 @@ public class ItemNaMovimentacaoService {
     public void deletar(Integer id){
         ItensNaMovimentacao item = itemMovimentacaoRepository.findById(id)
                 .orElseThrow(() -> new ItemNaMovimentacaoNaoEncontrado("Item na movimentação não encontrado"));
-        validarAlteracaoDeItem(item.getMovimentacaoEstoque());
+        validarPendente(item.getMovimentacaoEstoque());
+        validarNaoCotacao(item.getMovimentacaoEstoque());
         itemMovimentacaoRepository.deleteById(id);
     }
 
@@ -91,16 +95,18 @@ public class ItemNaMovimentacaoService {
         }
     }
 
+    // Itens só podem ser criados, alterados ou removidos enquanto a movimentação está PENDENTE
+    // (vale para compra, venda e cotação)
     private void validarPendente(MovimentacaoEstoque movimentacao) {
         if (movimentacao.getStatus() == null || !"PENDENTE".equals(movimentacao.getStatus().getNome())) {
             throw new EntidadeConflitanteException("Itens só podem ser alterados em movimentações pendentes");
         }
     }
 
-    private void validarAlteracaoDeItem(MovimentacaoEstoque movimentacao) {
-        validarPendente(movimentacao);
+    // Cotações são imutáveis: os itens dela não podem ser alterados nem removidos
+    private void validarNaoCotacao(MovimentacaoEstoque movimentacao) {
         if (movimentacao.getTipo() != null && "COTACAO".equals(movimentacao.getTipo().getNome())) {
-            throw new EntidadeConflitanteException("Os itens de uma cotação são imutáveis");
+            throw new EntidadeConflitanteException("Itens de uma cotação não podem ser alterados");
         }
     }
 

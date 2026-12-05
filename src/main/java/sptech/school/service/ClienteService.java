@@ -57,7 +57,10 @@ public class ClienteService {
     }
 
     public List<Cliente> listarAdministrativo(String ativo) {
-        return FiltroAtivacao.filtrar(clienteRepository.findAll(), ativo);
+        List<Cliente> clientes = "false".equalsIgnoreCase(ativo)
+                ? clienteRepository.findTop100ByAtivoFalseOrderByIdDesc()
+                : clienteRepository.findAll();
+        return FiltroAtivacao.filtrar(clientes, ativo);
     }
 
     public ClienteResponseDto cadastrar(ClienteRequestDto cliente) {

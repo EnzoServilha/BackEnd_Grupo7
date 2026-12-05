@@ -18,6 +18,7 @@ import sptech.school.mapper.ClienteMapper;
 import sptech.school.repository.ClienteRepository;
 import sptech.school.repository.EnderecoRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,6 +33,23 @@ public class ClienteServiceTest {
 
     @InjectMocks
     private ClienteService clienteService;
+
+    @Test
+    @DisplayName("Lista até 100 clientes inativos mais recentes para reativação")
+    void listarClientesInativosMaisRecentes() {
+        Cliente cliente = new Cliente();
+        cliente.setId(100);
+        cliente.setAtivo(false);
+        Mockito.when(clienteRepository.findTop100ByAtivoFalseOrderByIdDesc())
+                .thenReturn(List.of(cliente));
+
+        List<Cliente> resultado = clienteService.listarAdministrativo("false");
+
+        Assertions.assertEquals(1, resultado.size());
+        Assertions.assertEquals(Integer.valueOf(100), resultado.get(0).getId());
+        Mockito.verify(clienteRepository).findTop100ByAtivoFalseOrderByIdDesc();
+        Mockito.verify(clienteRepository, Mockito.never()).findAll();
+    }
 
 
     @Nested

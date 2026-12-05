@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import sptech.school.dto.item.ItemResponseDto;
 import sptech.school.entity.CodigoAssociado;
 import sptech.school.entity.Item;
 import sptech.school.exception.EntidadeNaoEncontradaException;
@@ -34,6 +35,23 @@ class ItemServiceTest {
 
     @InjectMocks
     private ItemService itemService;
+
+    @Test
+    @DisplayName("Lista até 100 itens inativos mais recentes para reativação")
+    void listarItensInativosMaisRecentes() {
+        Item item = new Item();
+        item.setId(100);
+        item.setAtivo(false);
+        Mockito.when(itemRepository.findTop100ByAtivoFalseOrderByIdDesc())
+                .thenReturn(List.of(item));
+
+        List<Item> resultado = itemService.listarAdministrativo("false");
+
+        Assertions.assertEquals(1, resultado.size());
+        Assertions.assertEquals(Integer.valueOf(100), resultado.get(0).getId());
+        Mockito.verify(itemRepository).findTop100ByAtivoFalseOrderByIdDesc();
+        Mockito.verify(itemRepository, Mockito.never()).findAll();
+    }
 
     @Nested
     @DisplayName("Cenários do método listarTodos()")
@@ -212,6 +230,28 @@ class ItemServiceTest {
     @DisplayName("Cenários do método pesquisar()")
     class PesquisarTests {
 
+        @Test
+        @DisplayName("Deve pesquisar itens por NCM e inscrição nacional")
+        void devePesquisarItensPorNcmEInscricaoNacional() {
+            Item item = new Item();
+            item.setNcm("12345678901234567890");
+            item.setInscricaoNacional("INSCRICAO-123456789");
+
+            Mockito.when(itemRepository.pesquisarEFiltrar(
+                    null, null, null, "123456", "INSCRICAO", null, null, null
+            )).thenReturn(List.of(item));
+
+            List<ItemResponseDto> resultado =
+                    itemService.pesquisarFiltro(
+                            null, null, null, "123456", "INSCRICAO",
+                            null, null, null, null, null
+                    );
+
+            Assertions.assertEquals(1, resultado.size());
+            Assertions.assertEquals("12345678901234567890", resultado.get(0).ncm());
+            Assertions.assertEquals("INSCRICAO-123456789", resultado.get(0).inscricaoNacional());
+        }
+
         // Cenário feliz
         @Test
         @DisplayName("Deve pesquisar itens pelo termo")
@@ -362,6 +402,8 @@ class ItemServiceTest {
             Item itemAtualizado = new Item();
             itemAtualizado.setCodigoInterno("NOVO");
             itemAtualizado.setMarca("BOSCH");
+            itemAtualizado.setNcm("12345678901234567890");
+            itemAtualizado.setInscricaoNacional("INSCRICAO-123456789");
 
             // When
             Mockito.when(itemRepository.findById(id))
@@ -374,6 +416,8 @@ class ItemServiceTest {
             // Then
             Assertions.assertEquals("NOVO", resultado.getCodigoInterno());
             Assertions.assertEquals("BOSCH", resultado.getMarca());
+            Assertions.assertEquals("12345678901234567890", resultado.getNcm());
+            Assertions.assertEquals("INSCRICAO-123456789", resultado.getInscricaoNacional());
             Mockito.verify(itemRepository).save(itemBanco);
         }
 

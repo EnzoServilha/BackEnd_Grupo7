@@ -12,7 +12,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ClienteRepository  extends JpaRepository<Cliente, Integer> {
-    List<Cliente> findAllByAtivoTrue(Sort sort);
+    Page<Cliente> findAllByAtivoTrue(Pageable pageable);
+    List<Cliente> findTop100ByAtivoFalseOrderByIdDesc();
 	Optional<Cliente> findByIdAndAtivoTrue(Integer id);
 	Optional<Cliente> findByCpfCnpj(String cpfCnpj);
 	boolean existsByEnderecoIdAndAtivoTrue(Integer enderecoId);
