@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import sptech.school.dto.item.ItemResponseDto;
 import sptech.school.entity.CodigoAssociado;
 import sptech.school.entity.Item;
 import sptech.school.exception.EntidadeNaoEncontradaException;
@@ -212,6 +213,28 @@ class ItemServiceTest {
     @DisplayName("Cenários do método pesquisar()")
     class PesquisarTests {
 
+        @Test
+        @DisplayName("Deve pesquisar itens por NCM e inscrição nacional")
+        void devePesquisarItensPorNcmEInscricaoNacional() {
+            Item item = new Item();
+            item.setNcm("12345678901234567890");
+            item.setInscricaoNacional("INSCRICAO-123456789");
+
+            Mockito.when(itemRepository.pesquisarEFiltrar(
+                    null, null, null, "123456", "INSCRICAO", null, null, null
+            )).thenReturn(List.of(item));
+
+            List<ItemResponseDto> resultado =
+                    itemService.pesquisarFiltro(
+                            null, null, null, "123456", "INSCRICAO",
+                            null, null, null, null, null
+                    );
+
+            Assertions.assertEquals(1, resultado.size());
+            Assertions.assertEquals("12345678901234567890", resultado.get(0).ncm());
+            Assertions.assertEquals("INSCRICAO-123456789", resultado.get(0).inscricaoNacional());
+        }
+
         // Cenário feliz
         @Test
         @DisplayName("Deve pesquisar itens pelo termo")
@@ -362,6 +385,8 @@ class ItemServiceTest {
             Item itemAtualizado = new Item();
             itemAtualizado.setCodigoInterno("NOVO");
             itemAtualizado.setMarca("BOSCH");
+            itemAtualizado.setNcm("12345678901234567890");
+            itemAtualizado.setInscricaoNacional("INSCRICAO-123456789");
 
             // When
             Mockito.when(itemRepository.findById(id))
@@ -374,6 +399,8 @@ class ItemServiceTest {
             // Then
             Assertions.assertEquals("NOVO", resultado.getCodigoInterno());
             Assertions.assertEquals("BOSCH", resultado.getMarca());
+            Assertions.assertEquals("12345678901234567890", resultado.getNcm());
+            Assertions.assertEquals("INSCRICAO-123456789", resultado.getInscricaoNacional());
             Mockito.verify(itemRepository).save(itemBanco);
         }
 

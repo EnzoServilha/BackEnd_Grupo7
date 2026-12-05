@@ -22,6 +22,12 @@ public record ItemRequestDto(
         @Size(max = 100)
         String localizacao,
 
+        @Size(max = 20)
+        String ncm,
+
+        @Size(max = 20)
+        String inscricaoNacional,
+
         LocalDateTime dataCadastro,
 
         List<Integer> codigosAssociadosIds,

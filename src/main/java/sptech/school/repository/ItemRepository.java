@@ -29,6 +29,8 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
             "WHERE i.ativo = true AND (" +
             "LOWER(i.codigoInterno) LIKE LOWER(CONCAT('%', :termo, '%')) ESCAPE '\\' " +
             "OR    LOWER(i.marca)         LIKE LOWER(CONCAT('%', :termo, '%')) ESCAPE '\\' " +
+            "OR    LOWER(i.ncm)           LIKE LOWER(CONCAT('%', :termo, '%')) ESCAPE '\\' " +
+            "OR    LOWER(i.inscricaoNacional) LIKE LOWER(CONCAT('%', :termo, '%')) ESCAPE '\\' " +
             "OR    LOWER(i.descricao)     LIKE LOWER(CONCAT('%', :termo, '%')) ESCAPE '\\')")
     List<Item> pesquisarPorTermo(@Param("termo") String termo);
 
@@ -44,6 +46,8 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
             "(:codigoAssociado IS NULL OR LOWER(ca.codigo) LIKE LOWER(CONCAT('%', :codigoAssociado, '%'))) AND " +
             "(:codigoInterno IS NULL OR LOWER(i.codigoInterno) LIKE LOWER(CONCAT('%', :codigoInterno, '%'))) AND " +
             "(:localizacao IS NULL OR LOWER(i.localizacao) LIKE LOWER(CONCAT('%', :localizacao, '%'))) AND " +
+            "(:ncm IS NULL OR LOWER(i.ncm) LIKE LOWER(CONCAT('%', :ncm, '%'))) AND " +
+            "(:inscricaoNacional IS NULL OR LOWER(i.inscricaoNacional) LIKE LOWER(CONCAT('%', :inscricaoNacional, '%'))) AND " +
             "(:marcas IS NULL OR i.marca IN :marcas) AND " +
             "(:dataInicial IS NULL OR i.dataCadastro >= :dataInicial) AND " +
             "(:dataFinal IS NULL OR i.dataCadastro <= :dataFinal)")
@@ -51,6 +55,8 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
             @Param("codigoAssociado") String codigoAssociado,
             @Param("codigoInterno") String codigoInterno,
             @Param("localizacao") String localizacao,
+            @Param("ncm") String ncm,
+            @Param("inscricaoNacional") String inscricaoNacional,
             @Param("marcas") List<String> marcas,
             @Param("dataInicial") LocalDate dataInicial,
             @Param("dataFinal") LocalDate dataFinal

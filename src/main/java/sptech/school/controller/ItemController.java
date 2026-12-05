@@ -192,6 +192,8 @@ public class ItemController {
             @RequestParam(required = false) String codigoAssociado,
             @RequestParam(required = false) String codigoInterno,
             @RequestParam(required = false) String localizacao,
+            @RequestParam(required = false) String ncm,
+            @RequestParam(required = false) String inscricaoNacional,
             @RequestParam(required = false) List<String> marca,
             @RequestParam(required = false) LocalDate dataCadastroInicial,
             @RequestParam(required = false) LocalDate dataCadastroFinal,
@@ -199,7 +201,7 @@ public class ItemController {
             @RequestParam(required = false) Integer anoCadastroFinal
     ){
         List<ItemResponseDto> resultados = itemService.pesquisarFiltro(
-                codigoAssociado, codigoInterno, localizacao, marca,
+                codigoAssociado, codigoInterno, localizacao, ncm, inscricaoNacional, marca,
                 dataCadastroInicial, dataCadastroFinal, anoCadastroInicial, anoCadastroFinal
         );
 
